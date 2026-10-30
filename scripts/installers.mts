@@ -1,3 +1,6 @@
+import { homedir } from "node:os";
+import { delimiter, join } from "node:path";
+
 import {
 	askConfirmation,
 	type DISTROS,
@@ -103,8 +106,30 @@ const nala = install({
 	},
 });
 
+const configureMise = async () => {
+	const run = $({ cwd: homedir() });
+
+	await run`mise exec chezmoi -- chezmoi init https://github.com/lucax88x/dotfiles.git`;
+	await run`mise exec chezmoi -- chezmoi apply`;
+	await run`mise install`;
+};
+
 const installMise = async () => {
 	await $`curl https://mise.run | sh`;
+
+	process.env.PATH = [join(homedir(), ".local", "bin"), process.env.PATH]
+		.filter(Boolean)
+		.join(delimiter);
+	$.env = { ...$.env, PATH: process.env.PATH };
+
+	await configureMise();
+
+	return true;
+};
+
+const installMiseOnWindows = async () => {
+	await installByScoop("mise")();
+	await configureMise();
 
 	return true;
 };
@@ -112,7 +137,7 @@ const installMise = async () => {
 const mise = install({
 	command: "mise",
 	installers: {
-		WIN: [existsByPwsh("mise"), installByScoop("mise")],
+		WIN: [existsByPwsh("mise"), installMiseOnWindows],
 		OSX: [exists("mise"), installMise],
 		ARCH: [exists("mise"), installMise],
 		DEB: [exists("mise"), installMise],
@@ -456,6 +481,17 @@ const bob = install({
 			exists("bob"),
 			installByCargo("https://github.com/MordechaiHadad/bob.git"),
 		],
+	},
+});
+
+const treeSitter = install({
+	command: "tree-sitter-cli",
+	installers: {
+		WIN: [existsByPwsh("tree-sitter"), installByScoop("tree-sitter")],
+		OSX: [exists("tree-sitter"), installByBrew("tree-sitter-cli")],
+		ARCH: [exists("tree-sitter"), installByParu("tree-sitter-cli")],
+		DEB: [exists("tree-sitter"), installByNala("tree-sitter-cli")],
+		FED: [exists("tree-sitter"), installByDnf("tree-sitter-cli")],
 	},
 });
 
@@ -1143,6 +1179,7 @@ export const installers: ((distro: DISTROS) => Promise<void>)[] = [
 	atuin,
 	btop,
 	bob,
+	treeSitter,
 	yazi,
 	xsel,
 	lazygit,
